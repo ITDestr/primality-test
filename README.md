@@ -10,22 +10,20 @@ A prime number generator and primality testing tool built in C++. This applicati
 
 ## Requirements
 C++20 compatible compiler \
-GMP Library installed \
+[GMP Library installed](https://gmplib.org) \
 POSIX-compliant system
 
-## Building
+## Building
 **Clone the repository**
-<code>
-git clone https://github.com/ITDestr/primality-test.git
-cd primality-test
-</code>
+```
+    git clone https://github.com/ITDestr/primality-test.git
+    cd primality-test 
+```
 
-**If you have all the requirements**
-<code>
-make
-</code>
+**If you have all the requirements** \
+<code> make </code>
 
-currently support with makefile is very limited and not suitable for all pc, if you don't use homebrew for gmp installation you should change it
+Currently support with makefile is very limited and not suitable for all pc, if you don't use homebrew for gmp installation you should change it
 
 ## Usage
 <table>
@@ -81,9 +79,9 @@ currently support with makefile is very limited and not suitable for all pc, if 
 **Generate prime and save to file:** \
 <code>./prime_utils.out --bits 1024 -o prime.txt </code>
 
-## API Usage example
+## API Usage example
 
-<code>
+```
 #include "prime_utils.hpp"
 
 // Generate a 256-bit prime
@@ -100,7 +98,7 @@ std::cout << "Attempts: " << stats.attempts << std::endl;
 bool is_prime = prime_utils::prime()
     .rounds(20)
     .test("982451653");
-</code>
+```
 
 ## Contributing
 Contributions are welcome!
