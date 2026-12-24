@@ -184,11 +184,11 @@ private:
     }
 
     inline bool is_prime(const mpz_class& n, int rounds) {
-        if (n < 2) return false;
-        unsigned long ui = n.get_ui();
-        if (ui <= static_cast<unsigned long>(MaxPrime) &&
-            std::binary_search(small_primes.begin(), small_primes.end(), ui))
-            return true;
+        // Up to MaxPrime the list is complete, so the answer is exact.
+        // Compare the whole number: get_ui() keeps only its lowest bits.
+        if (n <= MaxPrime) {
+            return std::binary_search(small_primes.begin(), small_primes.end(), n.get_si());
+        }
         return miller_rabin(n, rounds);
     }
 
@@ -199,13 +199,14 @@ private:
         Stats st;
         mpz_class mask = (mpz_class(1) << (bits - 1));
         mpz_class candidate;
-        do {
+        while (true) {
             ++st.attempts;
             mpz_urandomb(candidate.get_mpz_t(), rng(), bits);
             candidate |= mask;
             candidate |= 1;
             if (!trial_division(candidate)) { ++st.rejects; continue; }
-        } while (!miller_rabin(candidate, rounds));
+            if (miller_rabin(candidate, rounds)) break;
+        }
         st.value = candidate;
         return st;
     }
@@ -235,14 +236,15 @@ private:
         range = max - min + 1;
 
         mpz_class candidate;
-        do {
+        while (true) {
             ++st.attempts;
             mpz_urandomm(candidate.get_mpz_t(), rng(), range.get_mpz_t());
             candidate += min;
             candidate |= 1;
             if (candidate % 5 == 0 && candidate != 5) { ++st.rejects; continue; }
             if (!trial_division(candidate)) { ++st.rejects; continue; }
-        } while (!miller_rabin(candidate, rounds));
+            if (miller_rabin(candidate, rounds)) break;
+        }
 
         st.value = candidate;
         return st;
