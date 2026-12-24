@@ -40,7 +40,7 @@ constexpr std::size_t prime_count() {
 constexpr auto make_small_primes() {
     std::array<bool, MaxPrime + 1> sieve{};
     for (int i = 2; i <= MaxPrime; ++i) sieve[i] = true;
-    for (int p = 3; p * p <= MaxPrime; p+=2) {
+    for (int p = 2; p * p <= MaxPrime; ++p) {
         if (!sieve[p]) continue;
         for (int m = p * p; m <= MaxPrime; m += p)
             sieve[m] = false;
