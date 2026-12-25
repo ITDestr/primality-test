@@ -46,7 +46,7 @@ USAGE:
 GENERATION OPTIONS:
     -d, --digits <N>     Generate prime with N decimal digits
     -b, --bits   <N>     Generate prime with N bits
-    -r, --rounds <N>     Miller-Rabin rounds for primality testing [default: 20]
+    -r, --rounds <N>     Miller-Rabin rounds [default: 20, or 5 to generate 300 bits or more]
 
 TESTING OPTIONS:
     -p, --prime <VALUE>  Test if VALUE is prime

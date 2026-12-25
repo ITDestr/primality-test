@@ -9,15 +9,15 @@
 /**
  * @brief Handles primality testing for a given value using Builder pattern
  * @param value String representation of the number to test
- * @param rounds Number of Miller-Rabin rounds to perform
+ * @param rounds Number of Miller-Rabin rounds to perform, if the user chose it
  * @param output Output stream for results
  * @return 0 if prime, 1 if composite
  */
-int handle_prime_test(const std::string& value, int rounds, std::ostream& output) {
+int handle_prime_test(const std::string& value, std::optional<int> rounds, std::ostream& output) {
     try {
-        bool is_prime = prime_utils::prime()
-            .rounds(rounds)
-            .test(value);
+        auto builder = prime_utils::prime();
+        if (rounds.has_value()) builder.rounds(*rounds);
+        bool is_prime = builder.test(value);
         
         if (Logger::enabled) {
             Logger::log(Logger::INFO, value, is_prime ? " is prime." : " is not prime.");
@@ -41,9 +41,8 @@ int handle_prime_generation(const Config& config, std::ostream& output) {
     auto start_time = std::chrono::steady_clock::now();
     
     try {
-        auto builder = prime_utils::prime()
-            .rounds(config.rounds)
-            .with_stats(Logger::enabled);
+        auto builder = prime_utils::prime().with_stats(Logger::enabled);
+        if (config.rounds.has_value()) builder.rounds(*config.rounds);
         
         if (config.digits.has_value()) {
             builder.digits(*config.digits);
@@ -63,7 +62,7 @@ int handle_prime_generation(const Config& config, std::ostream& output) {
             Logger::log(Logger::INFO, "Generated prime: ", stats.value.get_str());
             Logger::log(Logger::INFO, "Generation stats - Attempts: ", stats.attempts, 
                        ", Rejects: ", stats.rejects,
-                       ", Miller-Rabin rounds: ", (stats.attempts - stats.rejects),
+                       ", Miller-Rabin tests: ", (stats.attempts - stats.rejects),
                        ", Time: ", duration, " ms");
         } else {
             output << stats.value << std::endl;
