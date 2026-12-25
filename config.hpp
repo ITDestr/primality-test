@@ -16,8 +16,8 @@ struct Config {
     /** @brief Number of bits for prime generation (mutually exclusive with digits) */
     std::optional<int> bits;
     
-    /** @brief Number of Miller-Rabin rounds for primality testing (default: 20) */
-    int rounds = 20;
+    /** @brief Number of Miller-Rabin rounds (default: 20, or 5 to generate primes of 300 bits or more) */
+    std::optional<int> rounds;
     
     /** @brief Value to test for primality (alternative to generation) */
     std::optional<std::string> test_value;
@@ -63,7 +63,7 @@ struct Config {
         if (bits.has_value() && (*bits < 2)) {
             return "Bits must be greater than 1";
         }
-        if (rounds < 1) {
+        if (rounds.has_value() && (*rounds < 1)) {
             return "Rounds must be greater than 0";
         }
         return "";

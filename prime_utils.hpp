@@ -60,6 +60,18 @@ static constexpr auto small_primes = make_small_primes();
 
 namespace prime_utils {
 
+//------------------------------------------------------------------------------
+// Miller-Rabin rounds, when the user does not choose them
+//------------------------------------------------------------------------------
+// A given number may be chosen to deceive the test: only the worst case counts,
+// an error of at most 4^-20 = 2^-40.
+constexpr int DefaultRounds = 20;
+
+// Large random numbers are far from the worst case. With 300 bits and 5 rounds the
+// error is already at most 2^-60 (Damgard, Landrock, Pomerance, Math. Comp. 61, 1993).
+constexpr int LargeRandomBits = 300;
+constexpr int LargeRandomRounds = 5;
+
 inline gmp_randstate_t& rng() {
     static gmp_randstate_t state;
     static bool initialized = false;
@@ -115,9 +127,11 @@ public:
     // Generation methods
     Stats generate() {
         if (digits_.has_value()) {
-            return generate_digit_prime(*digits_, rounds_);
+            // Bits of the smallest number with these digits, rounded down
+            int min_bits = static_cast<int>((*digits_ - 1) * 3.32);
+            return generate_digit_prime(*digits_, generation_rounds(min_bits));
         } else if (bits_.has_value()) {
-            return generate_bit_prime(*bits_, rounds_);
+            return generate_bit_prime(*bits_, generation_rounds(*bits_));
         }
         throw std::invalid_argument("Must specify either bits or digits before generating");
     }
@@ -128,7 +142,7 @@ public:
     
     // Testing methods
     bool test(const mpz_class& n) {
-        return is_prime(n, rounds_);
+        return is_prime(n, rounds_.value_or(DefaultRounds));
     }
     
     bool test(const std::string& n_str) {
@@ -143,18 +157,23 @@ public:
     // Getters for current configuration
     std::optional<int> get_bits() const { return bits_; }
     std::optional<int> get_digits() const { return digits_; }
-    int get_rounds() const { return rounds_; }
+    std::optional<int> get_rounds() const { return rounds_; }
     bool has_stats_enabled() const { return enable_stats_; }
 
 private:
     std::optional<int> bits_;
     std::optional<int> digits_;
-    int rounds_ = 20;
+    std::optional<int> rounds_;
     bool enable_stats_ = false;
+
+    int generation_rounds(int bits) const {
+        return rounds_.value_or(bits >= LargeRandomBits ? LargeRandomRounds : DefaultRounds);
+    }
 
     inline bool trial_division(const mpz_class& n) {
         return !std::any_of(small_primes.begin(), small_primes.end(), [&](int p) {
-            return (n != p) && (n % p == 0);
+            // Unlike n % p, this does not create a temporary big number
+            return mpz_divisible_ui_p(n.get_mpz_t(), p) && n != p;
         });
     }
 
@@ -167,10 +186,14 @@ private:
         unsigned long r = 0;
         while ((d & 1) == 0) { d >>= 1; ++r; }
 
-        mpz_class a, x, n_minus_4 = n - 4;
-        for (int i = 0; i < rounds; ++i) {
-            mpz_urandomm(a.get_mpz_t(), rng(), n_minus_4.get_mpz_t());
-            a += 2;
+        // Base 2 first: it is the cheapest and stops almost all the composite numbers.
+        // It comes in addition to the random rounds, which give the guarantee.
+        mpz_class a = 2, x, n_minus_4 = n - 4;
+        for (int i = 0; i <= rounds; ++i) {
+            if (i > 0) {
+                mpz_urandomm(a.get_mpz_t(), rng(), n_minus_4.get_mpz_t());
+                a += 2;
+            }
             mpz_powm(x.get_mpz_t(), a.get_mpz_t(), d.get_mpz_t(), n.get_mpz_t());
             if (x == 1 || x == n - 1) continue;
             bool found = false;
@@ -189,7 +212,7 @@ private:
         if (n <= MaxPrime) {
             return std::binary_search(small_primes.begin(), small_primes.end(), n.get_si());
         }
-        return miller_rabin(n, rounds);
+        return trial_division(n) && miller_rabin(n, rounds);
     }
 
     inline Stats generate_bit_prime(int bits, int rounds) {

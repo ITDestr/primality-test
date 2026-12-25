@@ -41,7 +41,7 @@ Currently support with makefile is very limited and not suitable for all pc, if 
     </tr>
     <tr>
         <td><code>-r, --rounds N</code></td>
-        <td>Miller-Rabin rounds for testing (default: 20)</td>
+        <td>Miller-Rabin rounds (default: 20, or 5 to generate primes of 300 bits or more)</td>
     </tr>
     <tr>
         <td><code>-p, --prime VALUE</code></td>
